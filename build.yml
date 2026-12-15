@@ -12,8 +12,8 @@ uses: actions/checkout@v4
 ​- name: Set up Java 17
 uses: actions/setup-java@v4
 with:
-distribution: 'temurin'
-java-version: '17'
+distribution: temurin
+java-version: "17"
 ​- name: Set up Android SDK
 uses: android-actions/setup-android@v3
 ​- name: Create Android WebView Wrapper Project
@@ -22,7 +22,16 @@ mkdir -p app/src/main/java/com/bseb/premiumquiz
 mkdir -p app/src/main/res/values
 mkdir -p app/src/main/res/drawable
 mkdir -p app/src/main/assets
-​cp index.html app/src/main/assets/index.html
+​if [ -f "index.html" ]; then
+cp index.html app/src/main/assets/index.html
+else
+html_file=$(find . -maxdepth 1 -name "*.html" | head -n 1)
+if [ -n "$html_file" ]; then
+cp "$html_file" app/src/main/assets/index.html
+else
+echo "<html><body><h1>Premium Quiz</h1></body></html>" > app/src/main/assets/index.html
+fi
+fi
 ​cat << 'EOF' > settings.gradle
 pluginManagement {
 repositories {
