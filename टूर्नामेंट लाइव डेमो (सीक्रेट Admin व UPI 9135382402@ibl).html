@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium Quiz · टूर्नामेंट लाइव डेमो</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #281963 0%, #120b2e 55%, #090517 100%);
+      color: #ffffff;
+      padding: 14px;
+    }
+
+    .app-wrap {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(24, 15, 58, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 9, 38, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .action-btn {
+      display: block;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-live {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-class10 {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #140b00;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .toast-box {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 480px;
+      background: #10182b;
+      color: #ffffff;
+      border: 1px solid rgba(255, 215, 94, 0.45);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      z-index: 9999;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-wrap"></div>
+  <div id="toast" class="toast-box hidden"></div>
+
+  <script>
+    const UPI_ID = "9135382402@ibl";
+
+    // 5 टूर्नामेंट टाइम स्लॉट
+    const LIVE_SLOTS = [
+      {
+        code: "9001",
+        label: "सुबह 9:00 AM स्लॉट",
+        shortTime: "9:00 AM",
+        halfHourText: "8:30 AM",
+        fee: 10,
+        firstPrize: 55,
+        secondPrize: 40,
+        thirdPrize: 25
+      },
+      {
+        code: "1202",
+        label: "दोपहर 12:00 PM स्लॉट",
+        shortTime: "12:00 PM",
+        halfHourText: "11:30 AM",
+        fee: 15,
+        firstPrize: 65,
+        secondPrize: 45,
+        thirdPrize: 30
+      },
+      {
+        code: "3003",
+        label: "दोपहर 3:00 PM स्लॉट",
+        shortTime: "3:00 PM",
+        halfHourText: "2:30 PM",
+        fee: 15,
+        firstPrize: 65,
+        secondPrize: 45,
+        thirdPrize: 30
+      },
+      {
+        code: "6004",
+        label: "शाम 6:00 PM स्लॉट",
+        shortTime: "6:00 PM",
+        halfHourText: "5:30 PM",
+        fee: 20,
+        firstPrize: 80,
+        secondPrize: 55,
+        thirdPrize: 35
+      },
+      {
+        code: "9005",
+        label: "रात 9:00 PM स्लॉट",
+        shortTime: "9:00 PM",
+        halfHourText: "8:30 PM",
+        fee: 25,
+        firstPrize: 100,
+        secondPrize: 70,
+        thirdPrize: 45
+      }
+    ];
+
+    // लाइव अवधि विकल्प (2 घंटा, 2 घंटा 30 मिनट / ढाई घंटा, 3 घंटा)
+    const DURATION_OPTIONS = [
+      { id: "2h", label: "2 घंटा", minutes: 120 },
+      { id: "2h30m", label: "2 घंटा 30 मिनट (ढाई घंटा)", minutes: 150 },
+      { id: "3h", label: "3 घंटा", minutes: 180 }
+    ];
+
+    // 300 प्रश्नों का बैंक (बीच में सही/गलत या व्याख्या नहीं दिखेगी — एक क्लिक पर सीधा अगला प्रश्न)
+    const QUESTIONS = Array.from({ length: 300 }, (_, i) => {
+      const num = i + 1;
+      const sampleSets = [
+        {
+          q: "प्रकाश संश्लेषण के लिए पौधों को मुख्य रूप से किस गैस की आवश्यकता होती है?",
+          opts: ["कार्बन डाइऑक्साइड (CO₂)", "नाइट्रोजन (N₂)", "आर्गन (Ar)", "हीलियम (He)"],
+          ans: 0
+        },
+        {
+          q: "भारत की राजधानी कहाँ स्थित है?",
+          opts: ["मुंबई", "नई दिल्ली", "कोलकाता", "चेन्नई"],
+          ans: 1
+        },
+        {
+          q: "जल का रासायनिक सूत्र क्या है?",
+          opts: ["CO₂", "NaCl", "H₂O", "O₃"],
+          ans: 2
+        },
+        {
+          q: "समकोण त्रिभुज में 90° के सामने वाली भुजा को क्या कहते हैं?",
+          opts: ["आधार", "लंब", "कर्ण", "माध्यिका"],
+          ans: 2
+        },
+        {
+          q: "पृथ्वी पर सबसे बड़ा महासागर कौन-सा है?",
+          opts: ["हिंद महासागर", "प्रशांत महासागर", "अटलांटिक महासागर", "आर्कटिक महासागर"],
+          ans: 1
+        }
+      ];
+      const base = sampleSets[i % sampleSets.length];
+      return {
+        q: `प्रश्न ${num}/300: ${base.q}`,
+        opts: base.opts,
+        ans: base.ans
+      };
+    });
+
+    const state = {
+      screen: "live", // "home" | "live" | "quiz" | "result"
+      selectedSlotIndex: 0,
+      selectedDurationId: "2h30m",
+      paymentStatus: {}, // "unpaid" | "pending" | "received"
+      utrNumbers: {},
+      demoHalfHourActive: false,
+      adminPin: "9135",
+      secretAdminUnlocked: false,
+      secretTapCount: 0,
+      lastSecretTapAt: 0,
+      currentIndex: 0,
+      score: 0,
+      wrongCount: 0,
+      answered: false,
+      selectedOption: null
+    };
+
+    const appEl = document.getElementById("app");
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+      }, 3200);
+    }
+
+    function isHalfHourBeforeNow(slot) {
+      if (state.demoHalfHourActive) return true;
+      return false;
+    }
+
+    function buildQrUrl(amount) {
+      const upiUri = encodeURIComponent(`upi://pay?pa=${UPI_ID}&pn=PremiumQuizTournament&am=${amount}&cu=INR`);
+      return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${upiUri}`;
+    }
+
+    function renderTopBar(badge) {
+      return `
+        <div class="top-bar">
+          <button type="button" id="goHomeTop" class="bg-transparent border-0 text-white font-extrabold text-sm cursor-pointer text-left">
+            ✦ Premium Quiz · टूर्नामेंट लाइव
+          </button>
+          <button
+            type="button"
+            id="secretBadgeBtn"
+            title="गुप्त Admin एक्सेस के लिए 5 बार टैप करें"
+            class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold cursor-pointer"
+          >
+            ● ${badge}
+          </button>
+        </div>
+      `;
+    }
+
+    function bindTopBarEvents() {
+      document.getElementById("goHomeTop")?.addEventListener("click", renderHome);
+      document.getElementById("secretBadgeBtn")?.addEventListener("click", () => {
+        const now = Date.now();
+        if (now - state.lastSecretTapAt > 2500) {
+          state.secretTapCount = 0;
+        }
+        state.lastSecretTapAt = now;
+        state.secretTapCount += 1;
+
+        if (state.secretAdminUnlocked) {
+          state.secretAdminUnlocked = false;
+          state.secretTapCount = 0;
+          showToast("🔒 सीक्रेट Admin मोड बंद कर दिया गया है");
+          if (state.screen === "live") renderLiveJoin();
+          return;
+        }
+
+        if (state.secretTapCount >= 5) {
+          state.secretTapCount = 0;
+          if (state.screen !== "live") {
+            renderLiveJoin();
+          }
+          setTimeout(() => {
+            const box = document.getElementById("secretAdminGateBox");
+            box?.classList.remove("hidden");
+            document.getElementById("secretPinField")?.focus();
+          }, 60);
+          showToast("🕵️ सीक्रेट Admin लॉक खुला — अपना PIN डालें");
+        } else {
+          showToast(`🔒 ${5 - state.secretTapCount} बार और टैप करें`);
+        }
+      });
+    }
+
+    function renderHome() {
+      state.screen = "home";
+      appEl.innerHTML = `
+        ${renderTopBar("LIVE DEMO")}
+
+        <div class="card text-center">
+          <div class="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-[#ffd75e] text-xs font-bold mb-2">
+            🏆 टूर्नामेंट लाइव · 5 टाइम स्लॉट · 300 प्रश्न
+          </div>
+          <h1 class="text-xl font-black text-white">9:00 AM, 12:00 PM, 3:00 PM, 6:00 PM, 9:00 PM</h1>
+          <p class="text-xs text-[#cbd5e1] mt-1.5 leading-relaxed">
+            जो बंदा <b>Join Now</b> पर पेमेंट करेगा और पेमेंट <b>Admin को रिसीव (कन्फ़र्म)</b> हो जाएगा, <b>सिर्फ़ तभी</b> लिखा आएगा कि <b>आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले आ जाएगा</b>।
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="font-extrabold text-sm text-[#ffd75e] mb-2">🏆 विजेता प्राइज़ व नियम</div>
+          <ul class="text-xs text-[#e2e8f0] space-y-1.5 list-disc pl-4">
+            <li>लाइव अवधि: <b>2 घंटा</b>, <b>2 घंटा 30 मिनट (ढाई घंटा)</b> या <b>3 घंटा</b>।</li>
+            <li>कुल प्रश्न: <b>300 प्रश्न</b> — बीच में सही/गलत या बैक नहीं दिखेगा, एक विकल्प चुनते ही आगे बढ़ेगा।</li>
+            <li>अंत में सीधा आपका <b>फाइनल स्कोर और प्राइज़</b> दिखाया जाएगा।</li>
+          </ul>
+        </div>
+
+        <button type="button" id="openTournamentBtn" class="action-btn btn-live text-center py-3.5 text-sm">
+          🔥 टूर्नामेंट लाइव स्लॉट व पेमेंट स्क्रीन खोलें
+        </button>
+      `;
+
+      bindTopBarEvents();
+      document.getElementById("openTournamentBtn")?.addEventListener("click", renderLiveJoin);
+    }
+
+    function renderLiveJoin() {
+      state.screen = "live";
+      const slot = LIVE_SLOTS[state.selectedSlotIndex] || LIVE_SLOTS[0];
+      const status = state.paymentStatus[slot.code] || "unpaid"; // "unpaid" | "pending" | "received"
+      const isReceived = status === "received";
+      const isPending = status === "pending";
+      const isUnlockedNow = isReceived && isHalfHourBeforeNow(slot);
+      const savedUtr = state.utrNumbers[slot.code] || "";
+      const selectedDuration = DURATION_OPTIONS.find((d) => d.id === state.selectedDurationId) || DURATION_OPTIONS[1];
+
+      appEl.innerHTML = `
+        ${renderTopBar("LIVE DEMO")}
+
+        <button type="button" id="btnHomeBack" class="action-btn text-center py-2 text-xs">
+          ← प्राइज़ व होम विवरण देखें
+        </button>
+
+        <!-- डेमो कंट्रोल -->
+        <div class="card border-cyan-400/45">
+          <div class="font-extrabold text-sm text-cyan-300 mb-1">🎮 लाइव डेमो टेस्ट बटन</div>
+          <p class="text-xs text-[#cbd5e1] mb-2.5 leading-relaxed">
+            पहले <b>Join Now</b> से QR स्कैन करके 12 अंकों का UTR डालें, फिर ऊपर दाईं ओर बैज पर <b>5 बार टैप</b> करके Admin PIN (<b>${state.adminPin}</b>) से पेमेंट रिसीव कन्फ़र्म करें।
+          </p>
+          <button type="button" id="btnDemoClock" class="action-btn ${state.demoHalfHourActive ? "btn-whatsapp" : "btn-cyan"} mb-0 text-center py-2.5 text-xs">
+            ${
+              state.demoHalfHourActive
+                ? `⏰ डेमो ON: अभी आधा घंटा पहले (${slot.halfHourText}) का समय है!`
+                : `🕒 डेमो दबाएँ: 'आधा घंटा पहले (${slot.halfHourText})' का समय दिखाएँ`
+            }
+          </button>
+        </div>
+
+        <!-- लाइव टाइम अवधि चयन -->
+        <div class="card">
+          <div class="font-extrabold text-sm text-[#ffd75e] mb-2">लाइव मैच अवधि चुनें (300 प्रश्न)</div>
+          <div class="grid grid-cols-1 gap-2">
+            ${DURATION_OPTIONS.map((d) => {
+              const active = d.id === state.selectedDurationId;
+              return `
+                <button
+                  type="button"
+                  data-duration="${d.id}"
+                  class="w-full rounded-xl px-3 py-2.5 text-left text-xs font-extrabold border cursor-pointer ${
+                    active ? "bg-amber-400/20 border-[#ffd75e] text-[#ffd75e]" : "bg-white/5 border-white/15 text-white"
+                  }"
+                >
+                  ⏱️ ${d.label} · 300 प्रश्न (एक-क्लिक लॉक, कोई बैक नहीं)
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- 5 टाइम स्लॉट लिस्ट -->
+        <div class="card">
+          <div class="font-extrabold text-sm text-[#ffd75e] mb-2">1. सभी 5 टूर्नामेंट टाइम स्लॉट</div>
+          <div class="space-y-2">
+            ${LIVE_SLOTS.map((s, idx) => {
+              const selected = idx === state.selectedSlotIndex;
+              const st = state.paymentStatus[s.code] || "unpaid";
+              const ready = st === "received" && isHalfHourBeforeNow(s);
+              return `
+                <button
+                  type="button"
+                  data-slot="${idx}"
+                  class="w-full rounded-xl p-3 text-left border cursor-pointer transition ${
+                    selected ? "bg-amber-400/20 border-[#ffd75e]" : "bg-white/5 border-white/15"
+                  }"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-xs sm:text-sm text-white">${s.label}</span>
+                    ${
+                      ready
+                        ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-400 text-[#04131a] text-[11px] font-black">🔑 पासवर्ड: ${s.code}</span>`
+                        : st === "received"
+                          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-300 text-[#05200e] text-[11px] font-black">✅ आधा घंटा पहले पासवर्ड आएगा</span>`
+                          : st === "pending"
+                            ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-300 text-[#111827] text-[11px] font-black">⏳ पेमेंट रिसीव चेक पेंडिंग</span>`
+                            : `<span class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black">🔥 Join Now</span>`
+                    }
+                  </div>
+                  <div class="text-[11px] text-[#ffd75e] mt-1 font-semibold">
+                    🏆 जीतने पर प्राइज़: 1st ₹${s.firstPrize} · 2nd ₹${s.secondPrize} · 3rd ₹${s.thirdPrize} + सर्टिफ़िकेट
+                  </div>
+                  <div class="text-[11px] text-[#cbd5e1] mt-0.5">
+                    ${
+                      st === "received"
+                        ? `✅ आपका पेमेंट रिसीव हो गया है — आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले (${s.halfHourText}) आ जाएगा।`
+                        : st === "pending"
+                          ? `⏳ आपने पेमेंट डिटेल (UTR) भेज दी है — Admin को पेमेंट रिसीव होने के बाद पासवर्ड का मैसेज दिखेगा।`
+                          : `👉 अभी पेमेंट नहीं हुआ है — Join Now पर पेमेंट करें।`
+                    }
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- पेमेंट व पासवर्ड अनलॉक बॉक्स -->
+        <div class="card">
+          <div class="font-extrabold text-sm text-[#ffd75e] mb-1">2. ${slot.shortTime} — पेमेंट व पासवर्ड स्टेटस</div>
+
+          ${
+            status === "unpaid"
+              ? `
+                <p class="text-xs text-[#cbd5e1] mb-2">
+                  <b>Join Now</b> करने के लिए नीचे QR कोड स्कैन करके या UPI ID पर <b>₹${slot.fee}</b> भेजें और <b>12 अंकों का असली UTR नंबर</b> डालें:
+                </p>
+                <div class="rounded-xl bg-black/40 border border-white/15 p-3 mb-2.5 text-center space-y-2">
+                  <div class="text-xs text-[#ffd75e] font-bold">📲 UPI ID: <b>${UPI_ID}</b> · राशि: <b>₹${slot.fee}</b></div>
+                  <img
+                    src="${buildQrUrl(slot.fee)}"
+                    alt="UPI QR Scanner"
+                    onerror="this.onerror=null;this.src='https://placehold.co/180x180/140d36/ffd75e?text=UPI+QR';"
+                    class="w-40 h-40 mx-auto rounded-xl bg-white p-1.5"
+                  />
+                  <div class="text-[11px] text-[#cbd5e1]">GPay, PhonePe, Paytm या किसी भी UPI ऐप से स्कैन करके पेमेंट करें</div>
+                </div>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="utrInput"
+                  maxlength="12"
+                  placeholder="12 अंकों का असली UTR नंबर डालें (उदा. 412345678901)"
+                  class="w-full rounded-xl bg-[#110c2e] border border-white/20 px-3 py-2.5 text-sm text-white mb-2.5"
+                />
+                <button type="button" id="btnSubmitJoinPay" class="action-btn btn-live text-center py-3 text-sm">
+                  🔥 Join Now · ₹${slot.fee} पेमेंट UTR भेजें
+                </button>
+              `
+              : isPending
+                ? `
+                  <div class="rounded-xl bg-amber-400/15 border border-amber-300/40 p-3 mb-2.5 text-xs text-amber-200 space-y-1">
+                    <div class="font-extrabold text-sm text-amber-300">⏳ पेमेंट रिसीव होने का इंतज़ार है</div>
+                    <div>UTR: <b>${savedUtr}</b> दर्ज है। जब तक आपको <b>${UPI_ID}</b> पर <b>₹${slot.fee}</b> रिसीव न हो, तब तक यह पेंडिंग रहेगा।</div>
+                  </div>
+                  ${
+                    state.secretAdminUnlocked
+                      ? `
+                        <div class="rounded-xl bg-emerald-950/60 border border-emerald-400/40 p-3 mb-2.5 space-y-2">
+                          <div class="text-xs font-extrabold text-emerald-300">🕵️ सीक्रेट Admin पैनल खुला है</div>
+                          <button type="button" id="btnAdminReceivePay" class="action-btn btn-whatsapp mb-0 text-center py-2.5 text-xs">
+                            ✅ [Admin] पेमेंट रिसीव कन्फ़र्म करें (आधा घंटा पहले पासवर्ड मैसेज चालू करें)
+                          </button>
+                          <button type="button" id="btnLockSecretAdmin" class="action-btn mb-0 text-center py-2 text-xs">
+                            🔒 सीक्रेट Admin छिपाएँ
+                          </button>
+                        </div>
+                      `
+                      : `
+                        <div class="rounded-xl bg-white/5 border border-white/15 p-2.5 mb-2.5 text-[11px] text-[#cbd5e1]">
+                          🔒 <b>पेमेंट वेरिफ़िकेशन पेंडिंग:</b> जैसे ही Admin को पेमेंट रिसीव होगा, यहाँ लिखा आ जाएगा कि <b>आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले आ जाएगा</b>।
+                          <span class="block text-[10px] text-slate-400 mt-1">(Admin के लिए: ऊपर दाईं ओर बैज पर 5 बार टैप करें)</span>
+                        </div>
+                      `
+                  }
+                  <button type="button" id="btnResetSlotPay" class="action-btn text-center py-2 text-xs">
+                    ✕ पेमेंट रद्द करें (वापस Join Now दिखाएँ)
+                  </button>
+                `
+                : `
+                  <div class="rounded-xl bg-emerald-500/15 border border-emerald-400/45 p-3 mb-2.5 text-xs text-emerald-200 space-y-1">
+                    <div class="font-extrabold text-sm text-emerald-300">✅ पेमेंट रिसीव हो गया है! (UTR: ${savedUtr})</div>
+                    <div class="font-bold text-white">
+                      🔑 आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले (${slot.halfHourText}) आ जाएगा।
+                    </div>
+                  </div>
+                  <button type="button" id="btnResetSlotPay" class="action-btn text-center py-2 text-xs">
+                    🔒 पेमेंट रीसेट करें (फिर से Join Now दिखाएँ)
+                  </button>
+                `
+          }
+
+          <div class="rounded-xl bg-black/40 border border-white/15 p-3 mb-3 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[#cbd5e1]">पेमेंट स्टेटस:</span>
+              <span class="font-bold ${isReceived ? "text-emerald-400" : isPending ? "text-amber-300" : "text-rose-400"}">
+                ${
+                  isReceived
+                    ? "✅ पेमेंट रिसीव कन्फ़र्म"
+                    : isPending
+                      ? "⏳ रिसीव चेक पेंडिंग"
+                      : "❌ पेमेंट नहीं हुआ (Join Now)"
+                }
+              </span>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-white/10">
+              <span class="text-[#cbd5e1]">पासवर्ड स्थिति:</span>
+              <span class="font-black text-xs sm:text-sm ${isUnlockedNow ? "text-emerald-300 tracking-widest" : "text-amber-300"}">
+                ${
+                  isUnlockedNow
+                    ? `🔑 ${slot.code}`
+                    : isReceived
+                      ? `⏳ स्टार्ट होने से आधा घंटा पहले (${slot.halfHourText}) आ जाएगा`
+                      : "🔒 पेमेंट रिसीव होने के बाद दिखेगा"
+                }
+              </span>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            id="demoPassInput"
+            maxlength="4"
+            value="${isUnlockedNow ? slot.code : ""}"
+            placeholder="${isUnlockedNow ? "पासवर्ड दर्ज है" : "आधा घंटा पहले पासवर्ड आने पर यहाँ डालें"}"
+            class="w-full rounded-xl bg-[#110c2e] border border-white/20 px-3 py-2.5 text-sm text-white tracking-widest mb-2.5"
+          />
+
+          <div id="secretAdminGateBox" class="${state.secretAdminUnlocked ? "" : "hidden"} rounded-xl bg-indigo-950/80 border border-amber-300/40 p-3 mb-3 space-y-2">
+            <div class="text-xs font-extrabold text-[#ffd75e]">🕵️ सीक्रेट Admin PIN लॉगिन</div>
+            <input
+              type="password"
+              inputmode="numeric"
+              id="secretPinField"
+              maxlength="6"
+              placeholder="अपना Admin PIN डालें (डेमो PIN: ${state.adminPin})"
+              class="w-full rounded-xl bg-[#110c2e] border border-white/20 px-3 py-2 text-sm text-white"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnUnlockSecretAdmin" class="action-btn btn-live mb-0 py-2 text-xs text-center">
+                🔓 Admin खोलें
+              </button>
+              <button type="button" id="btnCloseSecretGate" class="action-btn mb-0 py-2 text-xs text-center">
+                बंद करें
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btnStartDemoMatch" class="action-btn btn-class10 mb-0 text-center py-3 text-sm">
+            🚀 पासवर्ड से टूर्नामेंट लाइव शुरू करें (${selectedDuration.label} · 300 प्रश्न)
+          </button>
+        </div>
+      `;
+
+      bindTopBarEvents();
+      document.getElementById("btnHomeBack")?.addEventListener("click", renderHome);
+
+      document.getElementById("btnUnlockSecretAdmin")?.addEventListener("click", () => {
+        const enteredPin = (document.getElementById("secretPinField")?.value || "").trim();
+        if (enteredPin !== state.adminPin) {
+          showToast(`❌ गलत PIN! सही PIN (${state.adminPin}) डालें।`);
+          return;
+        }
+        state.secretAdminUnlocked = true;
+        showToast("✅ सीक्रेट Admin मोड अनलॉक हो गया!");
+        renderLiveJoin();
+      });
+
+      document.getElementById("btnCloseSecretGate")?.addEventListener("click", () => {
+        document.getElementById("secretAdminGateBox")?.classList.add("hidden");
+      });
+
+      document.getElementById("btnLockSecretAdmin")?.addEventListener("click", () => {
+        state.secretAdminUnlocked = false;
+        showToast("🔒 सीक्रेट Admin मोड छिपा दिया गया है");
+        renderLiveJoin();
+      });
+
+      document.getElementById("btnDemoClock")?.addEventListener("click", () => {
+        state.demoHalfHourActive = !state.demoHalfHourActive;
+        showToast(
+          state.demoHalfHourActive
+            ? `⏰ डेमो ON: अब ${slot.halfHourText} (आधा घंटा पहले) का समय है!`
+            : "🕒 डेमो OFF: सामान्य समय पर वापस आ गए"
+        );
+        renderLiveJoin();
+      });
+
+      appEl.querySelectorAll("[data-duration]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedDurationId = btn.getAttribute("data-duration") || "2h30m";
+          renderLiveJoin();
+        });
+      });
+
+      appEl.querySelectorAll("[data-slot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedSlotIndex = Number(btn.getAttribute("data-slot")) || 0;
+          renderLiveJoin();
+        });
+      });
+
+      document.getElementById("btnSubmitJoinPay")?.addEventListener("click", () => {
+        const utr = (document.getElementById("utrInput")?.value || "").trim();
+        if (!/^\d{12}$/.test(utr)) {
+          showToast("❌ कृपया 12 अंकों का असली संख्या वाला UTR नंबर डालें!");
+          return;
+        }
+        state.utrNumbers[slot.code] = utr;
+        state.paymentStatus[slot.code] = "pending";
+        showToast("⏳ पेमेंट विवरण भेज दिया गया है! Admin को पेमेंट रिसीव होने पर कन्फ़र्म होगा।");
+        renderLiveJoin();
+      });
+
+      document.getElementById("btnAdminReceivePay")?.addEventListener("click", () => {
+        if (!state.secretAdminUnlocked) {
+          showToast("🔒 पहले सीक्रेट Admin PIN डालकर Admin अनलॉक करें!");
+          return;
+        }
+        state.paymentStatus[slot.code] = "received";
+        showToast(`✅ पेमेंट रिसीव कन्फ़र्म! आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले (${slot.halfHourText}) आ जाएगा।`);
+        renderLiveJoin();
+      });
+
+      document.getElementById("btnResetSlotPay")?.addEventListener("click", () => {
+        delete state.paymentStatus[slot.code];
+        delete state.utrNumbers[slot.code];
+        showToast("🔒 रीसेट हो गया — अब फिर से Join Now दिखेगा");
+        renderLiveJoin();
+      });
+
+      document.getElementById("btnStartDemoMatch")?.addEventListener("click", () => {
+        const entered = (document.getElementById("demoPassInput")?.value || "").trim();
+        const st = state.paymentStatus[slot.code] || "unpaid";
+        if (st === "unpaid") {
+          showToast("🔥 पहले Join Now दबाकर पेमेंट करें!");
+          return;
+        }
+        if (st === "pending") {
+          showToast("⏳ अभी आपका पेमेंट रिसीव कन्फ़र्म नहीं हुआ है!");
+          return;
+        }
+        if (!isHalfHourBeforeNow(slot)) {
+          showToast(`⏳ आपका पासवर्ड स्टार्ट होने से आधा घंटा पहले (${slot.halfHourText}) आ जाएगा! ऊपर डेमो बटन दबाकर टेस्ट करें।`);
+          return;
+        }
+        if (entered !== slot.code) {
+          showToast(`❌ गलत पासवर्ड! सही पासवर्ड ${slot.code} है।`);
+          return;
+        }
+        state.currentIndex = 0;
+        state.score = 0;
+        state.wrongCount = 0;
+        state.answered = false;
+        state.selectedOption = null;
+        renderQuiz();
+      });
+    }
+
+    function renderQuiz() {
+      state.screen = "quiz";
+      const q = QUESTIONS[state.currentIndex];
+      const dur = DURATION_OPTIONS.find((d) => d.id === state.selectedDurationId) || DURATION_OPTIONS[1];
+
+      appEl.innerHTML = `
+        ${renderTopBar(`प्रश्न ${state.currentIndex + 1}/300`)}
+        <div class="card">
+          <div class="flex items-center justify-between text-xs text-[#cbd5e1] mb-2">
+            <span>⏱️ ${dur.label}</span>
+            <span>🔒 एक-क्लिक लॉक (बैक नहीं)</span>
+          </div>
+          <div class="text-sm font-extrabold text-white mb-3 leading-relaxed">${q.q}</div>
+          <div class="space-y-2">
+            ${q.opts.map((opt, idx) => `
+              <button
+                type="button"
+                data-opt="${idx}"
+                class="w-full rounded-xl p-3 text-left text-xs sm:text-sm font-bold bg-white/5 border border-white/15 text-white cursor-pointer"
+              >
+                ${String.fromCharCode(65 + idx)}. ${opt}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <button type="button" id="btnFinishEarly" class="action-btn text-center py-2 text-xs">
+          ⏹️ टेस्ट समाप्त करें व फाइनल स्कोर देखें
+        </button>
+      `;
+
+      bindTopBarEvents();
+
+      appEl.querySelectorAll("[data-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosen = Number(btn.getAttribute("data-opt"));
+          if (chosen === q.ans) {
+            state.score += 1;
+          } else {
+            state.wrongCount += 1;
+          }
+          if (state.currentIndex + 1 >= QUESTIONS.length) {
+            renderResult();
+          } else {
+            state.currentIndex += 1;
+            renderQuiz();
+          }
+        });
+      });
+
+      document.getElementById("btnFinishEarly")?.addEventListener("click", renderResult);
+    }
+
+    function renderResult() {
+      state.screen = "result";
+      const slot = LIVE_SLOTS[state.selectedSlotIndex] || LIVE_SLOTS[0];
+      appEl.innerHTML = `
+        ${renderTopBar("फाइनल स्कोर")}
+        <div class="card text-center">
+          <div class="text-xs font-bold text-[#ffd75e] mb-1">🏁 लाइव टूर्नामेंट समाप्त</div>
+          <h2 class="text-2xl font-black text-white mb-2">आपका स्कोर: ${state.score} / 300</h2>
+          <p class="text-xs text-[#cbd5e1] mb-3">
+            सही उत्तर: <b>${state.score}</b> · गलत उत्तर: <b>${state.wrongCount}</b> · प्रयास: <b>${state.score + state.wrongCount}/300</b>
+          </p>
+          <div class="rounded-xl bg-amber-400/15 border border-amber-300/40 p-3 text-xs text-[#ffd75e] font-bold">
+            🏆 संभावित प्राइज़ (${slot.shortTime}): 1st ₹${slot.firstPrize} · 2nd ₹${slot.secondPrize} · 3rd ₹${slot.thirdPrize}
+          </div>
+        </div>
+        <button type="button" id="backToSlotsBtn" class="action-btn btn-live text-center py-3 text-sm">
+          ← टूर्नामेंट स्लॉट पर वापस जाएँ
+        </button>
+      `;
+
+      bindTopBarEvents();
+      document.getElementById("backToSlotsBtn")?.addEventListener("click", renderLiveJoin);
+    }
+
+    renderLiveJoin();
+  </script>
+</body>
+</html>
